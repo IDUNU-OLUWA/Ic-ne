@@ -1,0 +1,7 @@
+{
+  "name": "Vue-ensemble",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}
