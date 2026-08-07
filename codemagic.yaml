@@ -1,0 +1,69 @@
+workflows:
+  android-workflow:
+    name: Ionic Capacitor Android Build
+    max_build_duration: 120
+
+    environment:
+      vars:
+        PACKAGE_NAME: "com.imagevue.ioniccapacitor"
+      node: 22
+      java: 21
+
+    scripts:
+      - name: Install dependencies
+        script: npm install
+
+      - name: Compile web app
+        script: npm run build
+
+      - name: Add Android platform if missing & Sync
+        script: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Set up local.properties
+        script: |
+          echo "sdk.dir=$ANDROID_SDK_ROOT" > "$CM_BUILD_DIR/android/local.properties"
+
+      - name: Build Android App (APK & AAB)
+        script: |
+          cd android
+          ./gradlew assembleRelease bundleRelease \
+            -PversionCode=$BUILD_NUMBER \
+            -PversionName=1.0.$BUILD_NUMBER
+
+      - name: Auto-sign APK with Debug Keystore
+        script: |
+          # 1. Générer une clé de signature temporaire (Keystore auto-signé)
+          keytool -genkeypair -v \
+            -keystore debug.keystore \
+            -alias androiddebugkey \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass android \
+            -keypass android \
+            -dname "CN=Android Debug,O=Android,C=US"
+
+          # 2. Localiser et signer l'APK généré avec apksigner
+          BUILD_TOOLS_DIR=$(ls -d $ANDROID_SDK_ROOT/build-tools/* | tail -n 1)
+          APK_PATH=$(find android/app/build/outputs/apk/release -name "*.apk" | head -n 1)
+
+          if [ -f "$APK_PATH" ]; then
+            echo "Signage de l'APK : $APK_PATH"
+            $BUILD_TOOLS_DIR/apksigner sign \
+              --ks debug.keystore \
+              --ks-pass pass:android \
+              --key-pass pass:android \
+              --ks-key-alias androiddebugkey \
+              "$APK_PATH"
+            echo "APK signé avec succès !"
+          else
+            echo "Aucun APK trouvé à signer."
+          fi
+
+    artifacts:
+      - android/app/build/outputs/**/*.apk
+      - android/app/build/outputs/**/*.aab

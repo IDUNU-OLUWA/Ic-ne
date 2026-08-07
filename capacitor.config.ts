@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'io.ionic.starter',
-  appName: 'Vue-ensemble',
+  appId: 'com.imagevue.ioniccapacitor',
+  appName: 'Icône',
   webDir: 'dist'
 };
 
